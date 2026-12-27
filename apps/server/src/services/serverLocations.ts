@@ -4,6 +4,7 @@ import { db } from '../db/client.js';
 import { serverLocations, servers } from '../db/schema.js';
 import { RELAYED_COUNTRY } from '../db/sessions/rules.js';
 import { geoipService, type GeoLocation } from './geoip.js';
+import { lookupPublicAddress, networkFor, placeToGeo } from './networkLocations.js';
 import { lookupGeoIP } from './plexGeoip.js';
 import {
   locationAt,
@@ -49,6 +50,12 @@ export async function resolveSessionGeo(
   usePlexGeoip: boolean,
   at: Date = new Date()
 ): Promise<SessionGeo> {
+  const network = networkFor(ip);
+  if (network && 'place' in network) return { ...placeToGeo(network.place), isLocal: true };
+  if (network && 'lookup' in network) {
+    const address = await lookupPublicAddress(network.lookup, ip);
+    if (address) return { ...(await lookupGeoIP(address, usePlexGeoip)), isLocal: false };
+  }
   const geo = await lookupGeoIP(ip, usePlexGeoip);
   if (!geoipService.isPrivateIP(ip)) return { ...geo, isLocal: false };
   const location = locationAt(await loadServerLocations(serverId), at);
