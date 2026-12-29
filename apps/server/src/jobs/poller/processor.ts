@@ -55,6 +55,7 @@ import {
   resolveSessionGeo,
   type SessionGeo,
 } from '../../services/serverLocations.js';
+import { awaitsAddonLocation, saveSessionLocation } from '../../services/addonLocation.js';
 import {
   fetchRecentSessionsForIdentity,
   setContextAssemblyDeps,
@@ -1665,7 +1666,8 @@ async function processServerSessions(
 
           // Skip the GeoIP lookup when the IP matches the existing row - reuse its geo data.
           const geo: SessionGeo =
-            existingSession?.ipAddress === processed.ipAddress
+            existingSession?.ipAddress === processed.ipAddress &&
+            !awaitsAddonLocation(existingSession)
               ? {
                   city: existingSession.geoCity,
                   region: existingSession.geoRegion,
@@ -1680,6 +1682,9 @@ async function processServerSessions(
                   isLocal: existingSession.isLocal ?? geoipService.isPrivateIP(processed.ipAddress),
                 }
               : await placeSession(processed, server.id, usePlexGeoip);
+          if (existingSession && awaitsAddonLocation(existingSession) && geo.lat !== null) {
+            await saveSessionLocation(existingSession, geo);
+          }
 
           if (!existingSession) {
             // Issue #120: Stale cache entry - session key is in Redis but no active session exists in DB

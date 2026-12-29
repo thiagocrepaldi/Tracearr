@@ -3,6 +3,7 @@ import type { ServerLocationEntry, ServerLocationsResponse } from '@tracearr/sha
 import { db } from '../db/client.js';
 import { serverLocations, servers } from '../db/schema.js';
 import { RELAYED_COUNTRY } from '../db/sessions/rules.js';
+import { askLocation, placeToGeo } from './addonLocation.js';
 import { geoipService, type GeoLocation } from './geoip.js';
 import { lookupGeoIP } from './plexGeoip.js';
 import {
@@ -49,6 +50,9 @@ export async function resolveSessionGeo(
   usePlexGeoip: boolean,
   at: Date = new Date()
 ): Promise<SessionGeo> {
+  const known = await askLocation(ip);
+  if (known && 'place' in known) return { ...placeToGeo(known.place), isLocal: true };
+  if (known) return { ...(await lookupGeoIP(known.ip, usePlexGeoip)), isLocal: false };
   const geo = await lookupGeoIP(ip, usePlexGeoip);
   if (!geoipService.isPrivateIP(ip)) return { ...geo, isLocal: false };
   const location = locationAt(await loadServerLocations(serverId), at);
