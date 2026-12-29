@@ -92,6 +92,7 @@ import { versionRoutes } from './routes/version.js';
 import { whatsNewRoutes } from './routes/whatsNew.js';
 import { maintenanceRoutes } from './routes/maintenance.js';
 import { mapRoutes } from './routes/map.js';
+import { addonRoutes } from './routes/addons.js';
 import { publicRoutes } from './routes/public.js';
 import { publicV2Routes } from './routes/publicV2/index.js';
 import { libraryRoutes } from './routes/library.js';
@@ -537,6 +538,10 @@ async function buildApp() {
   await app.register(mapRoutes, { prefix: `${API_BASE_PATH}/map` });
   await app.register(tailscaleRoutes, { prefix: `${API_BASE_PATH}/tailscale` });
   await app.register(tasksRoutes, { prefix: `${API_BASE_PATH}/tasks` });
+  await app.register(addonRoutes, {
+    prefix: `${API_BASE_PATH}/addons`,
+    token: process.env.ADDONS_TOKEN,
+  });
   await app.register(publicRoutes, { prefix: `${API_BASE_PATH}/public` });
   await app.register(publicV2Routes, { prefix: `${API_V2_BASE_PATH}/public` });
   await app.register(libraryRoutes, { prefix: `${API_BASE_PATH}/library` });
